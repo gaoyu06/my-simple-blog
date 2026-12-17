@@ -253,6 +253,15 @@
 code[data-theme] span { color: var(--shiki-light); }
 .dark code[data-theme] span { color: var(--shiki-dark); }
 
+/* KaTeX math blocks: prevent wide equations from overflowing mobile viewports. */
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25rem;
+  margin-block: 1.25em;
+}
+.prose .katex { font-size: 1.02em; }
+
 .comment-body { font-size: 15px; line-height: 1.75; overflow-wrap: break-word; }
 .comment-body p { margin: 0.4em 0; }
 .comment-body a { color: var(--color-primary); text-decoration: underline; }

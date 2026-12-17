@@ -2,8 +2,10 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import remarkBreaks from "remark-breaks";
 import remarkCjkFriendly from "remark-cjk-friendly";
+import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypePrettyCode from "rehype-pretty-code";
@@ -11,18 +13,122 @@ import rehypeStringify from "rehype-stringify";
 import readingTimeLib from "reading-time";
 import slugifyLib from "slugify";
 
+const CJK_RE = /[\u3400-\u9fff\uf900-\ufaff]/;
+
+function isInlineMathContent(inner: string): boolean {
+  if (!inner || /^\s|\s$/.test(inner)) return false;
+  if (/[-–—]$/.test(inner)) return false;
+  // Allow CJK inside explicit LaTeX text commands, but reject bare CJK so
+  // currency pairs like "本地 $330，云端成本 $340" never get parsed as math.
+  const withoutTextCmds = inner.replace(/\\(?:text|mathrm|operatorname|mbox)\{[^{}]*\}/g, "");
+  if (CJK_RE.test(withoutTextCmds)) return false;
+  return true;
+}
+
+function normalizeProseSegment(segment: string): string {
+  return segment
+    .replace(/\*\*\*\*(.+?)\*\*\*\*/g, "**$1**")
+    .replace(/\\([\\`*_\[\]{}()#+.!>~-])/g, "$1")
+    .replace(/&(?:amp|gt|lt|quot|#39|apos|nbsp);/g, (entity) => ({
+      "&amp;": "&", "&gt;": ">", "&lt;": "<", "&quot;": '"',
+      "&#39;": "'", "&apos;": "'", "&nbsp;": " ",
+    }[entity] ?? entity))
+    // Escape stray non-math $ (e.g. $0.25, $330) so remark-math treats them as literal "$".
+    .replace(/(?<!\\)\$/g, "\\$");
+}
+
+function normalizeProseLine(rawLine: string): string {
+  let line = rawLine;
+  line = line.replace(/^([ \t]*)\*>\s?/, "$1> ");
+  line = line.replace(/^([ \t]*)\\(#{1,6})(?=\s)/, "$1$2");
+  line = line.replace(/^([ \t]*)\\(-{3,})(?=\s|$)/, "$1$2");
+  line = line.replace(/^([ \t]*)(\d+)\.(?=\s)/, "$1$2.");
+
+  let result = "";
+  let proseStart = 0;
+  let i = 0;
+
+  while (i < line.length) {
+    const ch = line[i];
+
+    // Preserve inline code spans verbatim.
+    if (ch === "`") {
+      let ticks = 1;
+      while (line[i + ticks] === "`") ticks++;
+      const delim = "`".repeat(ticks);
+      const close = line.indexOf(delim, i + ticks);
+      if (close !== -1) {
+        if (i > proseStart) result += normalizeProseSegment(line.slice(proseStart, i));
+        result += line.slice(i, close + ticks);
+        i = close + ticks;
+        proseStart = i;
+        continue;
+      }
+      i += ticks;
+      continue;
+    }
+
+    // Preserve inline $$...$$ and valid $...$ math spans verbatim (keeping LaTeX backslashes intact).
+    if (ch === "$" && line[i - 1] !== "\\") {
+      if (line[i + 1] === "$") {
+        let close = line.indexOf("$$", i + 2);
+        while (close !== -1 && line[close - 1] === "\\") {
+          close = line.indexOf("$$", close + 2);
+        }
+        if (close !== -1 && close > i + 2) {
+          if (i > proseStart) result += normalizeProseSegment(line.slice(proseStart, i));
+          result += line.slice(i, close + 2);
+          i = close + 2;
+          proseStart = i;
+          continue;
+        }
+        i += 2;
+        continue;
+      }
+
+      // Single-dollar inline math: match Pandoc's currency-safe rules.
+      let close = -1;
+      for (let j = i + 1; j < line.length; j++) {
+        if (line[j] === "`") break;
+        if (line[j] === "$" && line[j - 1] !== "\\") {
+          if (line[j + 1] === "$") break;
+          close = j;
+          break;
+        }
+      }
+      if (close !== -1) {
+        const inner = line.slice(i + 1, close);
+        const after = line[close + 1] ?? "";
+        if (!/\d/.test(after) && isInlineMathContent(inner)) {
+          if (i > proseStart) result += normalizeProseSegment(line.slice(proseStart, i));
+          result += line.slice(i, close + 1);
+          i = close + 1;
+          proseStart = i;
+          continue;
+        }
+      }
+    }
+
+    i++;
+  }
+
+  if (proseStart < line.length) result += normalizeProseSegment(line.slice(proseStart));
+  return result;
+}
+
 export function normalizeMarkdown(md: string): string {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const output: string[] = [];
   let inFence = false;
   let fenceChar = "";
+  let inMathBlock = false;
 
   let fenceBody: string[] = [];
 
   for (const originalLine of lines) {
-    let line = originalLine;
+    const line = originalLine;
     const trimmed = line.trimStart();
-    const fence = trimmed.match(/^(`{3,}|~{3,})/);
+    const fence = !inMathBlock ? trimmed.match(/^(`{3,}|~{3,})/) : null;
     if (fence) {
       const marker = fence[1][0];
       if (!inFence) {
@@ -42,19 +148,25 @@ export function normalizeMarkdown(md: string): string {
       continue;
     }
 
-    if (!inFence) {
-      line = line.replace(/^([ \t]*)\*>\s?/, "$1> ");
-      line = line.replace(/^([ \t]*)\\(#{1,6})(?=\s)/, "$1$2");
-      line = line.replace(/^([ \t]*)\\(-{3,})(?=\s|$)/, "$1$2");
-      line = line.replace(/^([ \t]*)(\d+)\.(?=\s)/, "$1$2.");
-      line = line.replace(/\*\*\*\*(.+?)\*\*\*\*/g, "**$1**");
-      line = line.replace(/\\([\\`*_\[\]{}()#+.!>~-])/g, "$1");
-      line = line.replace(/&(?:amp|gt|lt|quot|#39|apos|nbsp);/g, (entity) => ({
-        "&amp;": "&", "&gt;": ">", "&lt;": "<", "&quot;": '"',
-        "&#39;": "'", "&apos;": "'", "&nbsp;": " ",
-      }[entity] ?? entity));
+    const trimmedBoth = trimmed.trimEnd();
+    if (inMathBlock) {
+      output.push(line);
+      if (trimmedBoth === "$$" || trimmedBoth.endsWith("$$")) inMathBlock = false;
+      continue;
     }
-    output.push(line);
+    if (trimmedBoth.startsWith("$$")) {
+      if (trimmedBoth.length > 4 && trimmedBoth.endsWith("$$")) {
+        // remark-math v6 treats single-line $$...$$ as inline math; expand standalone
+        // display lines so authors can write $$formula$$ on one line and get display mode.
+        output.push("$$", trimmedBoth.slice(2, -2).trim(), "$$");
+        continue;
+      }
+      inMathBlock = true;
+      output.push(line);
+      continue;
+    }
+
+    output.push(normalizeProseLine(line));
   }
 
   if (inFence) output.push(...fenceBody);
@@ -186,13 +298,22 @@ export async function renderArticle(
   { allowHtml = true }: { allowHtml?: boolean } = {},
 ): Promise<{ html: string; headings: Heading[] }> {
   const headings: Heading[] = [];
-  const file = await unified()
+  const base = unified()
     .use(remarkParse)
     .use(remarkGfm)
     // CJK punctuation next to ** breaks CommonMark emphasis; this restores it.
-    .use(remarkCjkFriendly)
+    .use(remarkCjkFriendly);
+
+  const mdTree = allowHtml ? base.use(remarkMath) : base;
+  const htmlTree = mdTree
     .use(remarkBreaks)
-    .use(remarkRehype, { allowDangerousHtml: allowHtml })
+    .use(remarkRehype, { allowDangerousHtml: allowHtml });
+
+  const withMath = allowHtml
+    ? htmlTree.use(rehypeKatex, { strict: false, throwOnError: false })
+    : htmlTree;
+
+  const file = await withMath
     .use(rehypeSlug)
     .use(rehypeAutolinkHeadings, {
       behavior: "wrap",
@@ -240,6 +361,10 @@ export function extractExcerpt(md: string, max = 220): string {
   const withoutFrontmatter = normalizeMarkdown(md).replace(/^---[\s\S]*?\n---\s*\n?/, "");
   const cleaned = withoutFrontmatter
     .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (_, expr: string) =>
+      expr.replace(/\\[a-zA-Z]+/g, " ").replace(/[{}]/g, ""),
+    )
     .replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, " ")
     .replace(/^\s*\|.*\|\s*$/gm, " ")
     .replace(/(?:^|\s)(?:声明|注意|写在前面)\s*[:：][^。！？!?\n]*[。！？!?]?/g, " ")
@@ -249,7 +374,7 @@ export function extractExcerpt(md: string, max = 220): string {
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/\\([\\`*_[\]{}()#+.!>~-])/g, "$1")
+    .replace(/\\([\\`*_[\]{}()#+.!>~$-])/g, "$1")
     .replace(/\*{1,3}|_{1,3}|~{2}/g, "")
     .replace(/&(?:amp|gt|lt|quot|#39|apos|nbsp);/g, (entity) => {
       const values: Record<string, string> = {

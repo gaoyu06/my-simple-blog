@@ -1,4 +1,5 @@
 import { Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
+import "katex/dist/katex.min.css";
 
 import "@/app/globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
