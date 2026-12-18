@@ -277,49 +277,167 @@
 }
 
 /* writing */
-.writing {
+.journal {
+  --gutter: 176px;
+}
+.entries a {
   display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: 48px;
-  align-items: start;
+  grid-template-columns: var(--gutter) minmax(0, 1fr);
 }
-.lead {
-  position: sticky;
-  top: 88px;
-  display: block;
-  padding: 28px;
-  border-radius: var(--radius-2xl);
-  background: var(--color-foreground);
-  color: var(--color-canvas);
+.intro {
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 48px 0 52px;
 }
-.leadDate {
-  font: 400 12px var(--font-mono);
-  opacity: 0.6;
+.signature {
+  width: 140px;
+  height: 106px;
+  font-family: var(--font-sans);
+  touch-action: pan-y;
 }
-.lead h3 {
-  margin-top: 12px;
-  font-size: clamp(23px, 2.4vw, 28px);
+.bio h1 {
+  font-size: 29px;
+  letter-spacing: -0.03em;
   font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.3;
 }
-.lead p {
-  margin-top: 14px;
-  font-size: 14.5px;
-  line-height: 1.75;
-  opacity: 0.72;
+.bio p,
+.entries p {
+  color: var(--color-foreground-muted);
+  line-height: 1.85;
+  text-wrap: pretty;
 }
-.leadMore {
+.bio p {
+  margin: 5px 20px 0 0;
+  font-size: 15.5px;
+}
+.contacts,
+.contacts a,
+.indexHead,
+.indexHead a {
+  display: flex;
+  align-items: center;
+}
+.contacts {
+  gap: 22px;
+}
+.contacts a,
+.indexHead a {
+  gap: 3px;
+  padding-block: 8px;
+  font-size: 14px;
+  color: var(--color-foreground-muted);
+}
+.contacts a:hover,
+.indexHead a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.indexHead {
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-foreground);
+}
+.indexHead h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.entries a {
+  padding: 24px 0 26px;
+  align-items: baseline;
+  border-bottom: 1px solid var(--color-border);
+}
+.byline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-foreground-subtle);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.views {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 22px;
-  font-size: 14px;
-  font-weight: 500;
-  transition: gap 0.3s var(--ease-out-soft);
+  gap: 5px;
 }
-.lead:hover .leadMore {
-  gap: 12px;
+.byline time {
+  font: 13px var(--font-mono);
+  color: var(--color-foreground-muted);
+}
+.entries h3 {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.entries a:hover h3 {
+  color: var(--color-primary);
+}
+.entries p {
+  margin-top: 7px;
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.entries li:first-child a {
+  padding-block: 32px;
+}
+.entries li:first-child h3 {
+  font-size: clamp(24px, 3vw, 31px);
+  letter-spacing: -0.02em;
+}
+.entries li:first-child p {
+  font-size: 16px;
+  -webkit-line-clamp: 3;
+}
+@media (max-width: 760px) {
+  .intro {
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+    padding: 36px 0 44px;
+  }
+  .signature {
+    grid-area: 1 / 2 / 3 / 3;
+    width: clamp(88px, 27vw, 112px);
+    height: 60px;
+  }
+  .bio h1 {
+    font-size: 24px;
+  }
+  .bio p {
+    margin: 9px 8px 0 0;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .contacts {
+    margin-top: 10px;
+  }
+  .entries a,
+  .entries li:first-child a {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 30px 0 32px;
+  }
+  .byline {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+  }
+  .entries h3 {
+    text-wrap: pretty;
+    font-size: 20px;
+    line-height: 1.55;
+  }
+  .entries p,
+  .entries li:first-child p {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.9;
+  }
 }
 .posts a {
   display: grid;
@@ -385,13 +503,6 @@
   }
   .rows {
     columns: 1;
-  }
-  .writing {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-  .lead {
-    position: static;
   }
   .posts a {
     grid-template-columns: 1fr;

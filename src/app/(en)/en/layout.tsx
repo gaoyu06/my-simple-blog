@@ -7,12 +7,12 @@ import { getSiteMeta } from "@/server/queries/site";
 
 export const revalidate = 60;
 
-const FULL_NAME = "Yu Gao";
+const FULL_NAME = "Evan Gao";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   title: { default: FULL_NAME, template: `%s - ${FULL_NAME}` },
-  description: "Independent developer building AI agents, LLM integrations and full-stack apps.",
+  description: "Notes on technology and ideas worth sharing.",
 };
 
 const NAV = [

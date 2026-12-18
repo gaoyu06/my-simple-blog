@@ -39,9 +39,17 @@ export function DotName({ text, className }: { text: string; className?: string 
       if (!o) return;
       o.font = `800 ${h * 1.12}px ${getComputedStyle(cv).fontFamily}`;
       o.letterSpacing = `${-h * 0.06}px`;
-      o.fillText(text, -h * 0.04, h * 0.86);
+      // Fit the ink bounds so wider names stay inside the dot grid.
+      const metrics = o.measureText(text);
+      const width = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+      const height = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+      if (!width || !height) return;
+      const scale = Math.min(1, (w - 6) / width, (h - 6) / height);
+      o.translate(3, (h - height * scale) / 2);
+      o.scale(scale, scale);
+      o.fillText(text, metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxAscent);
       const img = o.getImageData(0, 0, w, h).data;
-      const gap = w < 600 ? 5 : 7;
+      const gap = w < 120 ? 2 : h < 150 ? 3 : w < 600 ? 5 : 7;
       dots = [];
       for (let y = 0; y < h; y += gap)
         for (let x = 0; x < w; x += gap)
@@ -60,8 +68,8 @@ export function DotName({ text, className }: { text: string; className?: string 
       const style = getComputedStyle(cv);
       const fg = style.getPropertyValue("--color-foreground");
       const accent = style.getPropertyValue("--color-primary");
-      const radius = w < 600 ? 60 : 110;
-      const size = w < 600 ? 1.5 : 2;
+      const radius = h < 150 ? h * 0.25 : w < 600 ? 60 : 110;
+      const size = w < 120 ? 0.8 : h < 150 ? 1.05 : w < 600 ? 1.5 : 2;
       ctx.clearRect(0, 0, w, h);
       let moving = false;
       for (const p of dots) {

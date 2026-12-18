@@ -20,11 +20,8 @@ export default async function EnglishHomePage() {
       <section className={styles.hero}>
         <DotName text={meta.name} className={styles.name} />
         <div className={styles.id}>
-          <h1>Yu Gao</h1>
-          <p className={styles.lede}>
-            Independent developer in Hefei, China. I build AI agents, LLM integrations and full-stack apps that run in
-            production.
-          </p>
+          <h1>Evan Gao</h1>
+          <p className={styles.lede}>Notes on technology and ideas worth sharing.</p>
           <dl className={styles.now}>
             <dt>Open to</dt>
             <dd>Freelance work: AI agents, LLM features, automation and full-stack apps. UTC+8.</dd>
