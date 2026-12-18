@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 const NAV = [
   { label: "Home", href: "/en" },
-  { label: "Works", href: "/en/works" },
+  { label: "Portfolio", href: "/en/works" },
   { label: "About", href: "/en/about" },
   { label: "Blog (Chinese)", href: "/archive" },
 ];
@@ -29,7 +29,7 @@ export default async function EnglishLayout({ children }: { children: React.Reac
       <div className="flex min-h-dvh flex-col">
         <SiteHeader siteName={meta.name} navItems={NAV} lang="en" />
         <main className="flex-1">{children}</main>
-        <SiteFooter siteName={FULL_NAME} footerText="" rss={false} />
+        <SiteFooter siteName={FULL_NAME} footerText="" rss={false} english />
       </div>
     </RootHtml>
   );

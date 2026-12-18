@@ -81,7 +81,7 @@ export async function listArchive() {
   return db.article.findMany({
     where: { status: "PUBLISHED" },
     orderBy: { publishedAt: "desc" },
-    select: { id: true, slug: true, title: true, publishedAt: true },
+    select: { id: true, slug: true, title: true, publishedAt: true, viewCount: true },
   });
 }
 

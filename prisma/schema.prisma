@@ -313,3 +313,21 @@ model Media {
 
   @@index([uploaderId])
 }
+
+model SiteVisitor {
+  id String @id @db.Uuid
+}
+
+model SiteStats {
+  id       Int @id
+  visits   Int @default(0)
+  visitors Int @default(0)
+}
+
+// Hash of the article and browser IDs. No per-visitor reading history.
+model ArticleRead {
+  key       String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

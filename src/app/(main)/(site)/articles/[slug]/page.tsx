@@ -86,7 +86,7 @@ export default async function ArticlePage({ params }: Props) {
               </Link>
             ) : null}
             <span>{article.readingTime} 分钟阅读</span>
-            <span>{article.viewCount} 次浏览</span>
+            <ViewBeacon key={article.id} id={article.id} initial={article.viewCount} />
           </p>
         </header>
 
@@ -164,7 +164,6 @@ export default async function ArticlePage({ params }: Props) {
           </div>
         </aside>
       ) : null}
-      <ViewBeacon id={article.id} />
     </div>
   );
 }

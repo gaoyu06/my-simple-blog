@@ -35,7 +35,7 @@ export default async function ArchivePage() {
               <li key={a.id} className="border-t border-[var(--color-border)] first:border-t-0">
                 <Link
                   href={`/articles/${a.slug}`}
-                  className="group grid grid-cols-[3.5rem_minmax(0,1fr)] items-baseline gap-4 py-3.5"
+                  className="group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-baseline gap-4 py-3.5"
                 >
                   <time className="font-mono text-[13px] tabular-nums text-[var(--color-foreground-subtle)]">
                     {a.publishedAt ? formatMonthDay(a.publishedAt) : ""}
@@ -43,6 +43,7 @@ export default async function ArchivePage() {
                   <span className="text-[16px] font-medium transition-[color,translate] duration-300 group-hover:translate-x-1.5 group-hover:text-[var(--color-primary)]">
                     {a.title}
                   </span>
+                  <span className="text-xs tabular-nums text-[var(--color-foreground-subtle)]">{a.viewCount} 次阅读</span>
                 </Link>
               </li>
             ))}

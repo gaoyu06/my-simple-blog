@@ -34,7 +34,7 @@ export function ArticleList({ articles }: { articles: ArticleListItem[] }) {
                   </p>
                 ) : null}
                 <p className="mt-2 text-[13px] text-[var(--color-foreground-subtle)]">
-                  {[a.category?.name, `${a.readingTime} 分钟`].filter(Boolean).join(" · ")}
+                  {[a.category?.name, `${a.readingTime} 分钟`, `${a.viewCount} 次阅读`].filter(Boolean).join(" · ")}
                 </p>
               </div>
               {a.coverImage ? (
